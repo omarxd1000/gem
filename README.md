@@ -6,7 +6,7 @@ Lightweight cross-platform Gemini Web CLI (~40 MB RAM) using browser cookies, wi
 - **Cross-platform:** Works on Linux, macOS, and Windows (`gem` / `gem.bat`).
 - **Any browser cookie import:** Auto-detects or targets `chrome`, `edge`, `firefox`, `brave`, `chromium`, `vivaldi`, `opera`, `opera_gx`, `librewolf`, `safari`, or `arc`.
 - **Fast daemon mode (Linux/macOS):** `gemd.py` keeps one warm HTTP/3 session in memory with automatic idle shutdown.
-- **Models & comparison:** `-m auto|lite|flash|pro` (`hydrogen`/`neon` aliases) and `--compare lite,flash,pro`.
+- **Models & comparison:** `-m auto|lite|flash|pro` (`helium`/`hydrogen`/`neon` aliases) and `--compare lite,flash,pro`.
 - **Agent & raw modes:** Interactive REPL with `/paste`, `/copy`, `/diff`, `/compare`, `-f <file>` multimodal attachments, `-a` local tool loop, and `--raw` for clean script/pipe output.
 
 ## Installation

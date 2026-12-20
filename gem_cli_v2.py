@@ -184,7 +184,7 @@ DEFAULT_CONFIG = {
     "agent_verify_max_nudges": 1,
     "agent_verify_skip_exts": [".md", ".txt", ".rst", ".log"],
     "media_dir": "",
-    "compare_models": ["lite", "hydrogen", "neon"],
+    "compare_models": ["lite", "helium", "neon"],
     "http3": True,
     "daemon_enabled": True,
     "daemon_idle_timeout": 300,
@@ -204,7 +204,7 @@ AGENT_SYSTEM_PROMPT = (
     "- Prefer <edit> over <write>. Batch independent tags in one reply.\n"
     "- ALWAYS test what you create/edit via <run> before finishing (run it, check exit code & real output, test edge cases); on error, fix and re-test. For GUI/HTML/visual output, capture a screenshot (e.g. xfce4-screenshooter or brave-browser --headless --screenshot) and inspect it with <view>.\n"
     "- Answer normal questions directly with NO tags. Final reply: terse (1-4 lines), NO tags.\n"
-    "- Subagents via <run>: `gem --raw -a --yolo -m <lite|hydrogen|neon> \"...\"` (1 level max).\n"
+    "- Subagents via <run>: `gem --raw -a --yolo -m <lite|helium|neon> \"...\"` (1 level max).\n"
     "- Launch GUI/long-running apps (wine, games, browsers, servers) detached: `setsid <cmd> >/dev/null 2>&1 </dev/null &`.\n"
     "{rules_block}{skills_block}\n"
     "User request:\n"
@@ -233,6 +233,7 @@ SHORT_ALIASES = {
     "thinking": "e6fa609c3fa255c0",
     "neon": "e6fa609c3fa255c0",
     "flash": "56fdd199312815e2",
+    "helium": "56fdd199312815e2",
     "hydrogen": "56fdd199312815e2",
     "lite": "8c46e95b1a07cecc",
 }
@@ -1786,16 +1787,16 @@ def rl_style(text: str, code: str) -> str:
 MODEL_DISPLAY_NAMES = {
     "auto": "Auto Route",
     "e6fa609c3fa255c0": "Gemini 4 Neon",
-    "56fdd199312815e2": "Gemini 4 Hydrogen",
+    "56fdd199312815e2": "Gemini Helium",
     "8c46e95b1a07cecc": "Gemini Flash-Lite",
     "gemini-pro": "Gemini 4 Neon",
-    "gemini-flash": "Gemini 4 Hydrogen",
+    "gemini-flash": "Gemini Helium",
     "gemini-flash-lite": "Gemini Flash-Lite",
     "gemini-pro-plus": "Gemini 4 Neon Plus",
-    "gemini-flash-plus": "Gemini 4 Hydrogen Plus",
+    "gemini-flash-plus": "Gemini Helium Plus",
     "gemini-flash-lite-plus": "Gemini Flash-Lite Plus",
     "gemini-pro-advanced": "Gemini 4 Neon Advanced",
-    "gemini-flash-advanced": "Gemini 4 Hydrogen Advanced",
+    "gemini-flash-advanced": "Gemini Helium Advanced",
     "gemini-flash-lite-advanced": "Gemini Flash-Lite Advanced",
 }
 
@@ -2360,7 +2361,7 @@ COMMAND_DESCS: dict[str, str] = {
     "\\rsume": "Resume gem chat (dropdown)",
     "\\agy-rsume": "Resume agy CLI chat (dropdown)",
     "/settings": "Interactive settings menu",
-    "/model": "Switch model (hydrogen, neon, lite)",
+    "/model": "Switch model (helium, neon, lite)",
     "/mode": "Cycle permission mode (Shift+Tab)",
     "/theme": "Switch color theme",
     "/plan": "Toggle read-only plan mode",
@@ -3395,7 +3396,7 @@ async def save_response_images(images: list, cfg: dict | None = None) -> list[Pa
 
 
 def resolve_auto_model(prompt: str, cfg: dict, agent: bool = False, has_files: bool = False) -> str:
-    """Route a prompt to lite, hydrogen, or neon based on complexity."""
+    """Route a prompt to lite, helium, or neon based on complexity."""
     low = (prompt or "").lower()
     hard_cues = (
         "prove",
@@ -3414,7 +3415,7 @@ def resolve_auto_model(prompt: str, cfg: dict, agent: bool = False, has_files: b
     if len(prompt) < 160 and not has_files and "```" not in prompt:
         if not agent or not any(cue in low for cue in complex_agent_cues):
             return resolve_model_arg("lite", cfg) or "8c46e95b1a07cecc"
-    return resolve_model_arg("hydrogen", cfg) or "56fdd199312815e2"
+    return resolve_model_arg("helium", cfg) or "56fdd199312815e2"
 
 
 async def run_compare(
@@ -5904,7 +5905,7 @@ async def run_repl(
                     raw_models = [x.strip() for x in m_part.split(",") if x.strip()]
                     q_prompt = q_part.strip()
                 else:
-                    raw_models = list(cfg.get("compare_models") or ["lite", "hydrogen", "neon"])
+                    raw_models = list(cfg.get("compare_models") or ["lite", "helium", "neon"])
                     q_prompt = rest
                 if not q_prompt:
                     print("Usage: /compare [m1,m2 ::] <prompt>")
@@ -5962,7 +5963,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--yolo", action="store_true", help="Auto-approve agent tool calls (same as --mode yolo).")
     parser.add_argument("--no-stream", action="store_true", help="Wait for the full reply instead of streaming.")
-    parser.add_argument("--compare", metavar="MODELS", help="Query comma-separated models in parallel (e.g. lite,hydrogen,neon).")
+    parser.add_argument("--compare", metavar="MODELS", help="Query comma-separated models in parallel (e.g. lite,helium,neon).")
     parser.add_argument("--multi", action="store_true", help="Query default compare_models in parallel.")
     parser.add_argument("--raw", action="store_true", help="Plain text output without spinner, ANSI colors, or tool progress UI.")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show gemini_webapi debug/info logs.")
@@ -6059,7 +6060,7 @@ def main() -> int:
                 raw_models = (
                     [x.strip() for x in args.compare.split(",") if x.strip()]
                     if args.compare
-                    else list(cfg.get("compare_models") or ["lite", "hydrogen", "neon"])
+                    else list(cfg.get("compare_models") or ["lite", "helium", "neon"])
                 )
                 attach_at_files(prompt, files, announce=False)
 
