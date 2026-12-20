@@ -260,6 +260,24 @@ def clear_cookie_cache() -> None:
         pass
 
 
+def _stop_daemon_quiet() -> None:
+    """Stop running gemd so it reloads newly saved cookies on next call."""
+    if _IS_WIN:
+        return
+    sock_path = Path.home() / ".cache" / "gemini-web" / "gemd.sock"
+    if not sock_path.exists():
+        return
+    try:
+        import socket
+
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(0.3)
+            s.connect(str(sock_path))
+            s.sendall(b'{"cmd":"stop"}\n')
+    except Exception:
+        pass
+
+
 def save_config(cfg: dict) -> None:
     """Persist config atomically with 0600 permissions."""
     CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -287,6 +305,7 @@ def run_setup() -> int:
     cfg["secure_1psidts"] = psidts
     cfg["cookies"] = []
     save_config(cfg)
+    _stop_daemon_quiet()
     print(f"Saved cookies to {CONFIG_PATH} (chmod 600).")
     return 0
 
@@ -415,6 +434,7 @@ def import_from_browser(browser: str = "auto", quiet: bool = False) -> int:
             cfg["cookies"] = cookies
             cfg["cookie_browser"] = name
             save_config(cfg)
+            _stop_daemon_quiet()
             if not quiet:
                 print(f"Imported {len(cookies)} cookies from {name} into {CONFIG_PATH}.")
             return 0
@@ -5118,6 +5138,36 @@ async def run_repl(
                         chat, outbound, pending_files, turn_label, stream, cfg=cfg
                     )
                     last_reply = _apply_watch_tags(last_reply)
+                if getattr(getattr(client, "account_status", None), "name", "") == "UNAUTHENTICATED":
+                    _dbg.warning("run_repl: silent UNAUTHENTICATED after turn; auto-refreshing browser cookies")
+                    invalidate_session_cache()
+                    if import_from_browser("auto", quiet=True) == 0:
+                        new_cfg = load_config()
+                        cfg.clear()
+                        cfg.update(new_cfg)
+                        try:
+                            await client.close()
+                        except Exception:
+                            pass
+                        try:
+                            client = await create_client(
+                                cfg,
+                                verbose=False,
+                                auto_refresh=True,
+                                _allow_brave_retry=False,
+                                use_cache=False,
+                            )
+                            chat = client.start_chat(
+                                metadata=getattr(chat, "metadata", None),
+                                model=None if turn_model == "auto" else turn_model,
+                            )
+                            if getattr(getattr(client, "account_status", None), "name", "") != "UNAUTHENTICATED":
+                                print(
+                                    style("● Refreshed expired browser cookies automatically.", tcolor("bullet_ok")),
+                                    file=sys.stderr,
+                                )
+                        except Exception:
+                            pass
                 break
             except asyncio.CancelledError:
                 raise
@@ -5136,7 +5186,7 @@ async def run_repl(
                         exc,
                     )
                     invalidate_session_cache()
-                    import_from_brave(quiet=True)
+                    import_from_browser("auto", quiet=True)
                     new_cfg = load_config()
                     cfg.clear()
                     cfg.update(new_cfg)
@@ -5158,7 +5208,7 @@ async def run_repl(
                         pending_files.clear()
                         print(
                             style(
-                                "● Session unauthenticated (cookies expired). Open gemini.google.com in Brave, then run /restart or: gem --from-brave",
+                                "● Session unauthenticated (cookies expired). Open gemini.google.com in your browser, then run /restart or: gem --from-browser",
                                 tcolor("bullet_warn"),
                             ),
                             file=sys.stderr,
@@ -5174,7 +5224,7 @@ async def run_repl(
                 if acct_unauth:
                     print(
                         style(
-                            "● Session unauthenticated (cookies expired). Open gemini.google.com in Brave, then run /restart or: gem --from-brave",
+                            "● Session unauthenticated (cookies expired). Open gemini.google.com in your browser, then run /restart or: gem --from-browser",
                             tcolor("bullet_warn"),
                         ),
                         file=sys.stderr,

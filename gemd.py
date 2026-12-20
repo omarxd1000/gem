@@ -46,6 +46,21 @@ class GemDaemon:
         client = await gem_cli_v2.create_client(
             self.cfg, verbose=False, auto_refresh=False, use_cache=use_cache
         )
+        if getattr(getattr(client, "account_status", None), "name", "") == "UNAUTHENTICATED":
+            gem_cli_v2.invalidate_session_cache()
+            if gem_cli_v2.import_from_browser("auto", quiet=True) == 0:
+                try:
+                    await client.close()
+                except Exception:
+                    pass
+                self.cfg = gem_cli_v2.load_config()
+                client = await gem_cli_v2.create_client(
+                    self.cfg,
+                    verbose=False,
+                    auto_refresh=True,
+                    _allow_brave_retry=False,
+                    use_cache=False,
+                )
         gem_cli_v2._patch_skip_extra_rpcs(client)
         gem_cli_v2._install_stream_tool_flag(
             client, use_http3=bool(self.cfg.get("http3", True))
